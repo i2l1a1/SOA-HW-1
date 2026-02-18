@@ -1,0 +1,5 @@
+services:
+  notification-service:
+    build: ./services/health
+    ports:
+      - "8000:8000"
