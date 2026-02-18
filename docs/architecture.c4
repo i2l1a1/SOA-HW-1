@@ -1,0 +1,110 @@
+specification {
+  element actor
+  element softwareSystem
+  element container
+  element database
+}
+
+model {
+  buyer = actor 'Покупатель' {
+    description 'Пользователь, просматривающий каталог и оформляющий заказы'
+  }
+  seller = actor 'Продавец' {
+    description 'Пользователь, управляющий товарным каталогом и заказами'
+  }
+
+  marketplace = softwareSystem 'Маркетплейс' {
+    description 'Микросервисная архитектура маркетплейса'
+
+    container webFrontend 'Frontend' {
+      description 'Одностраничное приложение: каталог товаров, заказы, уведомления'
+      technology 'React / Next.js / Vue / Angular'
+    }
+    container api 'API' {
+      description 'Единая точка входа: маршрутизация, аутентификация, агрегация запросов'
+      technology 'Nginx'
+    }
+    container userService 'User Service' {
+      description 'Управление пользователями: регистрация, роли (покупатель / продавец), профили'
+      technology 'FastAPI / Django'
+    }
+    container userDb 'User DB' {
+      description 'Хранилище пользователей и ролей'
+      technology 'PostgreSQL'
+    }
+    container productCatalogService 'Product Catalog Service' {
+      description 'Товарный каталог: CRUD товаров, категории, управление для продавцов'
+      technology 'FastAPI'
+    }
+    container productDb 'Product DB' {
+      description 'Хранилище товаров и категорий'
+      technology 'PostgreSQL'
+    }
+    container orderService 'Order Service' {
+      description 'Оформление и жизненный цикл заказов'
+      technology 'FastAPI / Django'
+    }
+    container orderDb 'Order DB' {
+      description 'Хранилище заказов и их статусов'
+      technology 'PostgreSQL'
+    }
+    container paymentService 'Payment Service' {
+      description 'Расчёт и учёт платежей, интеграция с платёжными системами'
+      technology 'FastAPI / Django'
+    }
+    container paymentDb 'Payment DB' {
+      description 'Хранилище платежей и транзакций'
+      technology 'PostgreSQL'
+    }
+    container notificationService 'Notification Service' {
+      description 'Отправка уведомлений о статусах заказов: email, push'
+      technology 'FastAPI / Django'
+    }
+    container notificationDb 'Notification DB' {
+      description 'Хранилище настроек и истории уведомлений'
+      technology 'PostgreSQL'
+    }
+  }
+
+  // Frontend -> API
+  marketplace.webFrontend -> marketplace.api 'HTTPS'
+
+  // API -> Services
+  marketplace.api -> marketplace.userService 'REST'
+  marketplace.api -> marketplace.productCatalogService 'REST'
+  marketplace.api -> marketplace.orderService 'REST'
+  marketplace.api -> marketplace.paymentService 'REST'
+  marketplace.api -> marketplace.notificationService 'REST'
+
+  // Services -> own databases
+  marketplace.userService -> marketplace.userDb 'persistence'
+  marketplace.productCatalogService -> marketplace.productDb 'persistence'
+  marketplace.orderService -> marketplace.orderDb 'persistence'
+  marketplace.paymentService -> marketplace.paymentDb 'persistence'
+  marketplace.notificationService -> marketplace.notificationDb 'persistence'
+
+  // Inter-service
+  marketplace.orderService -> marketplace.userService 'resolve user'
+  marketplace.orderService -> marketplace.productCatalogService 'resolve product'
+  marketplace.orderService -> marketplace.paymentService 'create payment'
+  marketplace.orderService -> marketplace.notificationService 'notify status'
+  marketplace.paymentService -> marketplace.notificationService 'notify payment result'
+
+  // Actors -> Frontend
+  buyer -> marketplace.webFrontend 'использует браузер'
+  seller -> marketplace.webFrontend 'использует браузер'
+}
+
+views {
+  view index of marketplace {
+    title 'Маркетплейс. Контейнеры (C4 Container)'
+    include *
+    include buyer -> marketplace.webFrontend, seller -> marketplace.webFrontend
+    style buyer, seller { color muted }
+  }
+  view context of marketplace {
+    title 'Маркетплейс. Контекст системы'
+    include marketplace, buyer, seller
+    include buyer -> marketplace, seller -> marketplace
+  }
+}
